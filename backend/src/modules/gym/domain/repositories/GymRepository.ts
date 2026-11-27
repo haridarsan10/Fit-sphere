@@ -5,4 +5,5 @@ export default interface GymRepository{
   update(gym:Gym):Promise<Gym|null>
   findById(gymId:string):Promise<Gym|null>
   findByOwnerId(owner_id:string):Promise<Gym[]>
+  findAll():Promise<Gym[]>
 }

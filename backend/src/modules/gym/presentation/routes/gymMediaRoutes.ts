@@ -17,7 +17,7 @@ export default function gymMediaRoute(gymMediaController:gymMediaController,toke
     gymMediaController.updateGymMedia(req, res)
   );
 
-  router.delete("/:gym_id/media/:media_id",authMiddleware(tokenService),authRoleMiddleware("GYM_OWNER"),(req, res) => 
+  router.delete("/:gym_id/media/:media_id",authMiddleware(tokenService),authRoleMiddleware("Gymowner"),(req, res) => 
     gymMediaController.deleteGymMedia(req, res)
   );
 

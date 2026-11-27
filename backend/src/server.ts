@@ -22,6 +22,11 @@ import AddGym from "./modules/gym/application/use-cases/AddGym.js";
 import GetGyms from "./modules/gym/application/use-cases/GetGyms.js";
 import GetGymById from "./modules/gym/application/use-cases/GetGymById.js";
 
+import ApproveGym from "./modules/Admin/application/use-cases/ApproveGym.js";
+import RejectGym from "./modules/Admin/application/use-cases/RejectGym.js";
+import GetAllGyms from "./modules/Admin/application/use-cases/GetAllGyms.js";
+import GetGymByIdAdmin from "./modules/Admin/application/use-cases/GetGymByIdAdmin.js";
+
 
 //Services
 import BcryptPasswordHasher from "./infrastructure/services/Bcrypt/BcryptPasswordHasher.js";
@@ -41,6 +46,8 @@ import UpdateGym from "./modules/gym/application/use-cases/UpdateGym.js";
 import AddGymMedia from "./modules/gym/application/use-cases/AddGymMedia.js";
 import UpdateGymMedia from "./modules/gym/application/use-cases/UpdateGymMedia.js";
 import DeleteGymMedia from "./modules/gym/application/use-cases/DeleteGymMedia.js";
+import adminRoute from "./modules/Admin/presentation/routes/adminRoute.js";
+import adminController from "./modules/Admin/presentation/controller/adminController.js";
 
 
 
@@ -81,10 +88,16 @@ const addGymMedia= new AddGymMedia(mediastorage,gymRepo,gymMediaRepo)
 const updateGymMedia=new UpdateGymMedia(mediastorage,gymRepo,gymMediaRepo)
 const deleteGymMedia=new DeleteGymMedia(mediastorage,gymRepo,gymMediaRepo)
 
+const approveGymUseCase=new ApproveGym(gymRepo)
+const rejectGymUseCase=new RejectGym(gymRepo)
+const getAllGymsUseCase=new GetAllGyms(gymRepo)
+const getGymByIdAdminUseCase= new GetGymByIdAdmin(gymRepo)
+
 //controller
 const AuthController=new authController(verifyOtp,registerUsecase,loginUsecase)
 const GymController=new gymController(addGymUseCase,getGymUseCase,getGymByIdUseCase,updateGymUseCase)
 const GymMediaController=new gymMediaController(addGymMedia,updateGymMedia,deleteGymMedia)
+const AdminController=new adminController(approveGymUseCase,rejectGymUseCase,getAllGymsUseCase,getGymByIdAdminUseCase)
 
 app.get("/", (req, res) => {
   res.send("Backend running");
@@ -95,6 +108,7 @@ const PORT = process.env.PORT || 5000;
 app.use('/api',authRoute(AuthController))
 app.use('/api/gym',gymRoute(GymController,tokenService))
 app.use('/api/gymMedia',gymMediaRoute(GymMediaController,tokenService))
+app.use('/api/admin',adminRoute(AdminController,tokenService))
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
