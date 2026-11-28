@@ -50,7 +50,7 @@ export default class adminController{
     try {
       const {gymId}=req.params
 
-      const result=await this.approveGymData.execute({gym_id:gymId})
+      const result=await this.approveGymData.execute(gymId)
 
       if (!result) {
         return res.status(404).json({message: "Gym not found"});
@@ -66,7 +66,7 @@ export default class adminController{
   async RejectGym(req:any,res:any){
     try {
       const {gymId}=req.params
-      const {reason}=req.body
+      const { reason } = req.body;
 
       const result=await this.rejectGymData.execute({gym_id:gymId,reason})
 

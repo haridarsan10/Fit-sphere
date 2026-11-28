@@ -121,7 +121,7 @@ export default class Gym {
   public contact: GymContact;
 
   public readonly owner_id: string;
-  
+
   public media: GymMediaCollection;
 
   public facilities: string[];
@@ -181,7 +181,7 @@ export default class Gym {
     this.validate();
   }
 
-  
+
   // =========================
   // VALIDATION
   // =========================
@@ -354,14 +354,20 @@ export default class Gym {
   public submitForApproval(): void {
     this.ensureNotDeleted();
 
-    if (!this.isDraft()) {
-      throw new Error("Only draft gyms can be submitted for approval.");
+    if (!this.isDraft() && !this.isRejected()) {
+      throw new Error(
+        "Only draft or rejected gyms can be submitted for approval."
+      );
     }
 
     if (!this.isProfileComplete()) {
       throw new Error(
         `Gym profile is incomplete. Current completion: ${this.calculateProfileCompletion()}%.`
       );
+    }
+
+    if (this.isRejected()) {
+      this.reject_reason = null;
     }
 
     this.status = "PENDING";

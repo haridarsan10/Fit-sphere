@@ -1,6 +1,4 @@
-import { useNavigate } from "@tanstack/react-router";
 import {
-  ArrowLeft,
   Building2,
   MapPin,
   Phone,
@@ -15,9 +13,9 @@ import {
   Image as ImageIcon,
   FileText,
   CheckCircle,
-  XCircle,
 } from "lucide-react";
 
+import RejectGymDialog from "@/components/common/RejectGymDialog";
 import { adminGymDetailsRoute } from "@/app/router/admin/adminGymDetailsRoute";
 
 import PageContainer from "@/components/common/PageContainer";
@@ -138,7 +136,6 @@ function MediaGrid({
 // --------------------
 
 export default function AdminGymDetailsPage() {
-  const navigate = useNavigate();
 
   const { gymId } = adminGymDetailsRoute.useParams();
 
@@ -194,12 +191,8 @@ export default function AdminGymDetailsPage() {
     approve();
   };
 
-  const onReject = () => {
-    reject();
-  };
-
-  const handleBack = () => {
-    navigate({ to: "/admin/gyms" });
+  const onReject = (reason: string) => {
+    reject(reason);
   };
 
   // --------------------
@@ -231,20 +224,10 @@ export default function AdminGymDetailsPage() {
         description="Review gym information and registration details."
       />
 
-      {/* Navigation and status */}
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <Button variant="outline" onClick={handleBack}>
-          <ArrowLeft className="mr-2 size-4" />
-          Back to Registered Gyms
-        </Button>
-
-        <Badge variant={getStatusVariant(status)}>
-          {status}
-        </Badge>
-      </div>
 
       {/* Admin review actions */}
-      <div className="mt-6 rounded-xl border bg-card p-4">
+      {/* Admin review actions */}
+      <div className="mt-3 rounded-xl border bg-card p-4">
         {isPending ? (
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -256,20 +239,16 @@ export default function AdminGymDetailsPage() {
             </div>
 
             <div className="flex flex-wrap gap-3">
-              <Button
-                variant="destructive"
-                onClick={onReject}
-                disabled={isProcessing}
-              >
-                <XCircle className="mr-2 size-4" />
-                {isRejecting ? "Rejecting..." : "Reject Gym"}
-              </Button>
+              <RejectGymDialog
+                onConfirm={onReject}
+                isLoading={isRejecting}
+              />
 
               <Button
                 onClick={onApprove}
                 disabled={isProcessing}
               >
-                <CheckCircle className="mr-2 size-4" />
+                <CheckCircle/>
                 {isApproving ? "Approving..." : "Approve Gym"}
               </Button>
             </div>
@@ -291,7 +270,7 @@ export default function AdminGymDetailsPage() {
       </div>
 
       {/* Gym Overview */}
-      <div className="mt-6 rounded-xl border bg-card p-6">
+      <div className="mt-3 rounded-xl border bg-card p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
           <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted">
             {gym.media?.logo?.url ? (
@@ -336,7 +315,7 @@ export default function AdminGymDetailsPage() {
       </div>
 
       {/* Basic Information */}
-      <div className="mt-6">
+      <div className="mt-3">
         <SectionCard
           title="Basic Information"
           description="General information about the registered gym."
@@ -353,7 +332,7 @@ export default function AdminGymDetailsPage() {
       </div>
 
       {/* Address and Contact */}
-      <div className="mt-6">
+      <div className="mt-3">
         <SectionCard
           title="Address & Contact Information"
           description="Location and communication details provided by the owner."
@@ -375,7 +354,7 @@ export default function AdminGymDetailsPage() {
                 label="Coordinates"
                 value={
                   gym.address?.coordinates?.latitude != null &&
-                  gym.address?.coordinates?.longitude != null
+                    gym.address?.coordinates?.longitude != null
                     ? `${gym.address.coordinates.latitude}, ${gym.address.coordinates.longitude}`
                     : null
                 }
@@ -423,7 +402,7 @@ export default function AdminGymDetailsPage() {
             </div>
           </div>
 
-          <div className="mt-6 border-t pt-5">
+          <div className="mt-3 border-t pt-5">
             <h3 className="mb-4 text-sm font-semibold">Social Media</h3>
 
             <div className="flex flex-wrap gap-5">
@@ -476,7 +455,7 @@ export default function AdminGymDetailsPage() {
       </div>
 
       {/* Gym Media */}
-      <div className="mt-6">
+      <div className="mt-3">
         <SectionCard
           title="Gym Media"
           description="Review the logo, cover image and uploaded images."
@@ -565,7 +544,7 @@ export default function AdminGymDetailsPage() {
       </div>
 
       {/* Facilities */}
-      <div className="mt-6">
+      <div className="mt-3">
         <SectionCard
           title="Facilities"
           description="Facilities and amenities provided by the gym."
@@ -590,7 +569,7 @@ export default function AdminGymDetailsPage() {
       </div>
 
       {/* Operating Hours */}
-      <div className="mt-6">
+      <div className="mt-3">
         <SectionCard
           title="Operating Hours"
           description="Weekly opening and closing schedule."
@@ -634,7 +613,7 @@ export default function AdminGymDetailsPage() {
       </div>
 
       {/* Business Details */}
-      <div className="mt-6">
+      <div className="mt-3">
         <SectionCard
           title="Business Details"
           description="Legal and registration information submitted by the owner."
@@ -659,7 +638,7 @@ export default function AdminGymDetailsPage() {
       </div>
 
       {/* Capacity and Records */}
-      <div className="mt-6">
+      <div className="mt-3">
         <SectionCard
           title="Gym Capacity & Records"
           description="Capacity and registration information."

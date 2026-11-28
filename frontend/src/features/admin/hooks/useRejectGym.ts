@@ -10,7 +10,7 @@ export const useRejectGym = (gymId: string) => {
   const navigate = useNavigate()
   return useMutation({
 
-    mutationFn: () => rejectGym(gymId),
+    mutationFn: (reason:string) => rejectGym(gymId,reason),
     onSuccess: () => {
 
       queryClient.invalidateQueries({

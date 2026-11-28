@@ -1,76 +1,79 @@
+
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 import { Button } from "@/components/ui/button";
+import type { ReactNode } from "react";
 
-
-interface ConfirmDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+interface ConfirmActionDialogProps {
+  trigger: ReactNode;
   title: string;
   description: string;
-  onConfirm: () => void;
   confirmText?: string;
+  cancelText?: string;
+  onConfirm: () => void;
+  isLoading?: boolean;
+  variant?: "default" | "destructive";
 }
 
-
-export default function ConfirmDialog({
-  open,
-  onOpenChange,
+export default function ConfirmActionDialog({
+  trigger,
   title,
   description,
+  confirmText = "Confirm",
+  cancelText = "Cancel",
   onConfirm,
-  confirmText = "Delete",
-}: ConfirmDialogProps) {
-
+  isLoading = false,
+  variant = "default",
+}: ConfirmActionDialogProps) {
   return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-    >
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        {trigger}
+      </AlertDialogTrigger>
 
-      <DialogContent>
-
-        <DialogHeader>
-
-          <DialogTitle>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
             {title}
-          </DialogTitle>
+          </AlertDialogTitle>
 
-          <DialogDescription>
+          <AlertDialogDescription>
             {description}
-          </DialogDescription>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
-        </DialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isLoading}>
+            {cancelText}
+          </AlertDialogCancel>
 
-
-        <DialogFooter>
-
-          <Button
-            variant="outline"
-            onClick={() => onOpenChange(false)}
+          <AlertDialogAction
+            asChild
           >
-            Cancel
-          </Button>
-
-
-          <Button
-            variant="destructive"
-            onClick={onConfirm}
-          >
-            {confirmText}
-          </Button>
-
-        </DialogFooter>
-
-      </DialogContent>
-
-    </Dialog>
+            <Button
+              variant={variant}
+              disabled={isLoading}
+              onClick={(e) => {
+                e.preventDefault();
+                onConfirm();
+              }}
+            >
+              {isLoading ? "Processing..." : confirmText}
+            </Button>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
+  

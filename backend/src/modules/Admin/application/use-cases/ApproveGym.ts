@@ -1,16 +1,15 @@
 import type GymRepository from "../../../gym/domain/repositories/GymRepository.js";
 
-export type ApproveGymInput = {
-  gym_id: string;
-};
+
 
 export default class ApproveGym {
   constructor(
     private gymRepo: GymRepository
   ) {}
 
-  async execute(data: ApproveGymInput) {
-     const gym=await this.gymRepo.findById(data.gym_id)
+  async execute(gymId:string) {
+    
+     const gym=await this.gymRepo.findById(gymId)
 
     if(!gym){
       throw new Error('Gym does not exist')

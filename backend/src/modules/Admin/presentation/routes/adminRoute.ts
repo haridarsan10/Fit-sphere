@@ -19,7 +19,7 @@ export default function adminRoute(adminController:adminController,tokenService:
    adminController.ApproveGym(req,res)
   })
 
-  router.post('/gyms/:gymId/reject',authMiddleware(tokenService),authRoleMiddleware('Admin'),(req:any,res:any)=>{
+  router.patch('/gyms/:gymId/reject',authMiddleware(tokenService),authRoleMiddleware('Admin'),(req:any,res:any)=>{4
    adminController.RejectGym(req,res)
   })
 
