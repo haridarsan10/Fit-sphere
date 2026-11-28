@@ -48,6 +48,7 @@ import UpdateGymMedia from "./modules/gym/application/use-cases/UpdateGymMedia.j
 import DeleteGymMedia from "./modules/gym/application/use-cases/DeleteGymMedia.js";
 import adminRoute from "./modules/Admin/presentation/routes/adminRoute.js";
 import adminController from "./modules/Admin/presentation/controller/adminController.js";
+import SubmitGymForApproval from "./modules/gym/application/use-cases/SubmitGymForApproval.js";
 
 
 
@@ -83,6 +84,7 @@ const addGymUseCase= new AddGym(gymRepo)
 const getGymUseCase= new GetGyms(gymRepo)
 const getGymByIdUseCase=new GetGymById(gymRepo)
 const updateGymUseCase=new UpdateGym(gymRepo)
+const submitApprovalUseCase=new SubmitGymForApproval(gymRepo)
 
 const addGymMedia= new AddGymMedia(mediastorage,gymRepo,gymMediaRepo)
 const updateGymMedia=new UpdateGymMedia(mediastorage,gymRepo,gymMediaRepo)
@@ -95,7 +97,7 @@ const getGymByIdAdminUseCase= new GetGymByIdAdmin(gymRepo)
 
 //controller
 const AuthController=new authController(verifyOtp,registerUsecase,loginUsecase)
-const GymController=new gymController(addGymUseCase,getGymUseCase,getGymByIdUseCase,updateGymUseCase)
+const GymController=new gymController(addGymUseCase,getGymUseCase,getGymByIdUseCase,updateGymUseCase,submitApprovalUseCase)
 const GymMediaController=new gymMediaController(addGymMedia,updateGymMedia,deleteGymMedia)
 const AdminController=new adminController(approveGymUseCase,rejectGymUseCase,getAllGymsUseCase,getGymByIdAdminUseCase)
 
