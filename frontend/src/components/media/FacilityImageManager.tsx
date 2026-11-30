@@ -14,7 +14,7 @@ export default function FacilityImageManager({
     <MediaUpload
       mediaType="FACILITY"
       title="Facility Images"
-      description="Upload images of your gym's facilities and equipment. You can select multiple images."
+      description="Upload images of your gym's facilities and equipment. You can select multiple images and crop them individually."
       files={files}
       onFilesChange={onFilesChange}
       multiple

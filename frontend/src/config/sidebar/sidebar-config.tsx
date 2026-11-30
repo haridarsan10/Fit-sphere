@@ -158,7 +158,7 @@ export const sidebarConfig = {
       },
        {
         title: "Gyms",
-        url: "/gym-owner/gyms",
+        url: "/admin/gyms",
         icon: <Building2 />,
       },
       {

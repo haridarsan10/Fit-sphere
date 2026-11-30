@@ -4,11 +4,14 @@ import PageHeader from "@/components/common/PageHeader";
 import { SectionCard } from "@/components/common/SectionCard";
 import { Button } from "@/components/ui/button";
 import { gymOwnerGymDetailsRoute } from "@/app/router/gymOwner/gymOwnerGymDetailsRoute";
-
+import { operatingDays } from "@/shared/utils/calculateProfileCompletion";
+import { calculateProfileCompletion } from "@/shared/utils/calculateProfileCompletion";
 
 import { useNavigate } from "@tanstack/react-router";
 
+import { Badge } from "@/components/ui/badge";
 import {
+  Check,
   PencilIcon,
   Building2,
   MapPin,
@@ -23,21 +26,15 @@ import {
   Clock,
   Image as ImageIcon,
   FileText,
-  ArrowLeft
-
+  ArrowLeft,
+  CheckCircle2,
+  AlertCircle
 } from "lucide-react";
 
 import { useGetGymById } from "../hooks/useGetGymById";
+import { useSubmitApproval } from "../hooks/useSubmitApproval";
 
-const operatingDays = [
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-  "sunday",
-] as const;
+
 
 const formatStatus = (status: string) => {
   const statusStyles: Record<string, string> = {
@@ -72,23 +69,28 @@ export default function GymDetails() {
   const { gymId } = gymOwnerGymDetailsRoute.useParams();
 
   const { data: gym, isLoading, isError, error } = useGetGymById(gymId);
+  const { mutate, isPending } = useSubmitApproval(gymId)
 
   const handleBack = () => {
     navigate({ to: "/gym-owner/gyms" });
   };
 
-  const handleManageGym=()=>{
+  const handleManageGym = () => {
     navigate({
       to: "/gym-owner/gyms/manage-gym/$gymId",
       params: { gymId },
     });
   }
 
-  const handleManageGymMedia=()=>{
+  const handleManageGymMedia = () => {
     navigate({
       to: "/gym-owner/gyms/media/$gymId",
       params: { gymId },
     });
+  }
+
+  const handleSubmitApproval = () => {
+    mutate()
   }
 
   if (isLoading) {
@@ -127,6 +129,8 @@ export default function GymDetails() {
     );
   }
 
+  const profileCompletion = calculateProfileCompletion(gym);
+
   const fullAddress = [
     gym.address.address_line_1,
     gym.address.address_line_2,
@@ -141,44 +145,31 @@ export default function GymDetails() {
 
   return (
     <PageContainer>
+
       <PageHeader
         title={gym.name}
         description="View and manage your gym information."
+        actions={
+          <>
+            <Button onClick={handleManageGym}>
+              <PencilIcon />
+              Manage Gym
+            </Button>
+
+            <Button onClick={handleManageGymMedia}>
+              <ImageIcon />
+              Manage Gym Media
+            </Button>
+          </>
+        }
       />
 
-      <div className="mt-6 flex justify-end">
-        <Button onClick={handleManageGym}>
-          <PencilIcon className="mr-2 h-4 w-2" />
-          Manage Gym
-        </Button>
-      </div>
-
-      <div className="mt-6 flex justify-end">
-        <Button onClick={handleManageGymMedia}>
-          <ImageIcon className="mr-2 h-4 w-2" />
-          Manage Gym Media
-        </Button>
-      </div>
-
-      {/* Back button and status */}
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <Button variant="outline" onClick={handleBack}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to My Gyms
-        </Button>
-
-        <span
-          className={`rounded-full px-3 py-1.5 text-xs font-semibold ${formatStatus(
-            gym.status
-          )}`}
-        >
-          {gym.status}
-        </span>
-      </div>
 
       {/* Gym Overview */}
-      <div className="mt-6 rounded-xl border bg-card p-6">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+      <div className="mt-3 rounded-xl border bg-card p-6">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+
+          {/* Gym Logo */}
           <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted">
             {gym.media?.logo?.url ? (
               <img
@@ -191,8 +182,10 @@ export default function GymDetails() {
             )}
           </div>
 
+          {/* Gym Information */}
           <div className="min-w-0 flex-1">
-            <h2 className="text-xl font-bold">{gym.name}</h2>
+            <h2 className="text-lg font-semibold tracking-tight">{gym.name}</h2>
+
             <p className="mt-1 text-sm text-muted-foreground">
               {gym.gym_type}
             </p>
@@ -209,8 +202,18 @@ export default function GymDetails() {
               </span>
             </div>
           </div>
+
+          {/* Gym Status */}
+          <span
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${formatStatus(
+              gym.status
+            )}`}
+          >
+            {gym.status}
+          </span>
         </div>
 
+        {/* Gym Description */}
         {gym.description && (
           <div className="mt-5 border-t pt-5">
             <p className="text-sm leading-6 text-muted-foreground">
@@ -220,8 +223,59 @@ export default function GymDetails() {
         )}
       </div>
 
+
+      {/* Profile Completion */}
+      <div className="mt-3">
+        <SectionCard
+          title="Profile Completion"
+          description="Complete your gym profile to prepare it for admin approval."
+        >
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <p className="text-sm text-muted-foreground">
+                  Profile progress
+                </p>
+
+                <p className="mt-1 text-2xl font-bold">
+                  {profileCompletion}%
+                </p>
+              </div>
+
+              <Badge
+                variant={profileCompletion === 100 ? "default" : "secondary"}
+              >
+                {profileCompletion === 100 ? "Complete" : "Incomplete"}
+              </Badge>
+            </div>
+
+            {/* Progress bar */}
+            <div
+              role="progressbar"
+              aria-label="Gym profile completion"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={profileCompletion}
+              className="h-2.5 w-full overflow-hidden rounded-full bg-muted"
+            >
+              <div
+                className="h-full rounded-full bg-primary transition-all duration-500"
+                style={{ width: `${profileCompletion}%` }}
+              />
+            </div>
+
+            <p className="text-sm text-muted-foreground">
+              {profileCompletion === 100
+                ? "Your gym profile has all the required information."
+                : "Add the missing information, media and verification documents to complete your profile."}
+            </p>
+          </div>
+        </SectionCard>
+      </div>
+
+
       {/* Basic Information */}
-      <div className="mt-6">
+      <div className="mt-3">
         <SectionCard
           title="Basic Information"
           description="General information about your gym."
@@ -241,7 +295,7 @@ export default function GymDetails() {
       </div>
 
       {/* Address and Contact */}
-      <div className="mt-6">
+      <div className="mt-3">
         <SectionCard
           title="Address & Contact Information"
           description="Location and communication details."
@@ -259,14 +313,14 @@ export default function GymDetails() {
               </div>
 
               <InfoItem
-                  label="Coordinates"
-                  value={
-                    gym.address.coordinates?.latitude != null &&
+                label="Coordinates"
+                value={
+                  gym.address.coordinates?.latitude != null &&
                     gym.address.coordinates?.longitude != null
-                      ? `${gym.address.coordinates.latitude}, ${gym.address.coordinates.longitude}`
-                      : "Not provided"
-                  }
-                />
+                    ? `${gym.address.coordinates.latitude}, ${gym.address.coordinates.longitude}`
+                    : "Not provided"
+                }
+              />
             </div>
 
             <div className="space-y-5">
@@ -371,7 +425,7 @@ export default function GymDetails() {
       </div>
 
       {/* Gym Media */}
-      <div className="mt-6">
+      <div className="mt-3">
         <SectionCard
           title="Gym Media"
           description="Logo, cover image and gallery images."
@@ -496,7 +550,7 @@ export default function GymDetails() {
       </div>
 
       {/* Facilities */}
-      <div className="mt-6">
+      <div className="mt-3">
         <SectionCard
           title="Facilities"
           description="Facilities and amenities available at your gym."
@@ -521,7 +575,7 @@ export default function GymDetails() {
       </div>
 
       {/* Operating Hours */}
-      <div className="mt-6">
+      <div className="mt-3">
         <SectionCard
           title="Operating Hours"
           description="Weekly opening and closing schedule."
@@ -565,7 +619,7 @@ export default function GymDetails() {
       </div>
 
       {/* Business Details */}
-      <div className="mt-6">
+      <div className="mt-3">
         <SectionCard
           title="Business Details"
           description="Legal and registration information."
@@ -590,7 +644,7 @@ export default function GymDetails() {
       </div>
 
       {/* Gym Capacity and Dates */}
-      <div className="mt-6">
+      <div className="mt-3">
         <SectionCard
           title="Gym Capacity & Records"
           description="Membership capacity and registration information."
@@ -626,6 +680,86 @@ export default function GymDetails() {
           </div>
         </SectionCard>
       </div>
+
+     <SectionCard
+  title="Gym Approval"
+  description="Submit your gym details for admin approval."
+>
+  {gym.status === "PENDING" ? (
+    <div className="rounded-md border border-blue-200 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-950">
+      <div className="flex items-start gap-3">
+        <Clock className="mt-0.5 h-5 w-5 text-blue-600" />
+        <div>
+          <p className="text-sm font-medium text-blue-700 dark:text-blue-400">
+            Submitted for review
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Your gym has been submitted successfully. Our admin team will review
+            your details and update your approval status.
+          </p>
+        </div>
+      </div>
+    </div>
+  ) : gym.status === "ACTIVE" ? (
+    <div className="rounded-md border border-green-200 bg-green-50 p-4 dark:border-green-900 dark:bg-green-950">
+      <div className="flex items-start gap-3">
+        <CheckCircle2 className="mt-0.5 h-5 w-5 text-green-600" />
+        <div>
+          <p className="text-sm font-medium text-green-700 dark:text-green-400">
+            Gym approved
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Your gym has been approved. You can now access the approved gym features.
+          </p>
+        </div>
+      </div>
+    </div>
+  ) : gym.status === "REJECTED" ? (
+    <div className="space-y-3 rounded-md border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950">
+      <div className="flex items-start gap-3">
+        <AlertCircle className="mt-0.5 h-5 w-5 text-red-600" />
+        <div>
+          <p className="text-sm font-medium text-red-700 dark:text-red-400">
+            Approval request rejected
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {gym.reject_reason || "Your gym approval request was rejected. Please review your details before resubmitting."}
+          </p>
+        </div>
+      </div>
+
+      {profileCompletion === 100 && (
+        <Button onClick={handleSubmitApproval} disabled={isPending}>
+          <Check />
+          {isPending ? "Resubmitting..." : "Resubmit for approval"}
+        </Button>
+      )}
+    </div>
+  ) : profileCompletion === 100 ? (
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-sm text-muted-foreground">
+        Your gym profile is complete. You can now submit it for admin approval.
+      </p>
+
+      <Button onClick={handleSubmitApproval} disabled={isPending}>
+        <Check />
+        {isPending ? "Submitting..." : "Submit for approval"}
+      </Button>
+    </div>
+  ) : (
+    <div className="rounded-md border border-dashed p-4">
+      <p className="text-sm font-medium">
+        Complete your gym profile to continue.
+      </p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Your profile is currently {profileCompletion}% complete. Please fill in
+        all required details, upload your logo, cover image and verification
+        documents, and add your facilities before submitting.
+      </p>
+    </div>
+  )}
+</SectionCard>
+
     </PageContainer>
   );
 }

@@ -43,19 +43,26 @@ export default class gymMediaController{
       const {gym_id,media_id}=req.params
       const ownerId=req.user.sub
 
-      const {type,caption,display_order}=req.body
+      const { caption, display_order } = req.body
 
-      const result = await this.updateGymMediaUseCase.execute({
+    const result = await this.updateGymMediaUseCase.execute({
       gym_id,
       media_id,
       ownerId,
-      file: req.file.buffer,
-      file_name: req.file.originalname,
-      mime_type: req.file.mimetype,
-      type,
+
+      ...(req.file && {
+        file: req.file.buffer,
+        file_name: req.file.originalname,
+        mime_type: req.file.mimetype,
+      }),
+
       caption,
-      display_order: display_order ? Number(display_order) : 0
+      display_order:
+        display_order !== undefined
+          ? Number(display_order)
+          : undefined,
     });
+
 
       return res.status(200).json(result)
 

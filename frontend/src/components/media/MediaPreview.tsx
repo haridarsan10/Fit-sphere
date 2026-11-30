@@ -31,14 +31,15 @@ export default function MediaPreview({
   const isImage = media.mime_type?.startsWith("image/");
   const isPdf = media.mime_type === "application/pdf";
 
-  const fileSize = media.file_size
-    ? media.file_size >= 1024 * 1024
-      ? `${(media.file_size / (1024 * 1024)).toFixed(2)} MB`
-      : `${(media.file_size / 1024).toFixed(1)} KB`
-    : null;
+  const fileSize =
+    typeof media.file_size === "number" && media.file_size > 0
+      ? media.file_size >= 1024 * 1024
+        ? `${(media.file_size / (1024 * 1024)).toFixed(2)} MB`
+        : `${(media.file_size / 1024).toFixed(1)} KB`
+      : null;
 
   const handleOpenMedia = () => {
-    if (isMarkedForDeletion) return;
+    if (isMarkedForDeletion || !media.url) return;
 
     window.open(media.url, "_blank", "noopener,noreferrer");
   };
@@ -56,7 +57,7 @@ export default function MediaPreview({
         <button
           type="button"
           onClick={handleOpenMedia}
-          disabled={isMarkedForDeletion}
+          disabled={isMarkedForDeletion || !media.url}
           className="group relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed"
           title="View original media"
           aria-label={`View ${media.file_name || "uploaded media"}`}
@@ -75,7 +76,7 @@ export default function MediaPreview({
             <ImageIcon className="h-6 w-6 text-muted-foreground" />
           )}
 
-          {!isMarkedForDeletion && (
+          {!isMarkedForDeletion && media.url && (
             <span className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
               <ExternalLink className="h-4 w-4 text-white" />
             </span>
@@ -96,9 +97,7 @@ export default function MediaPreview({
 
           <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
             {isPdf && <span>PDF Document</span>}
-
             {isImage && <span>Image</span>}
-
             {fileSize && <span>{fileSize}</span>}
           </div>
 

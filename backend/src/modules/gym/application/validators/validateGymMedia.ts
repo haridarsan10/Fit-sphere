@@ -1,7 +1,7 @@
 import type { GymMediaType } from "../../domain/entities/GymMedia.js";
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
-const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024;
+const MAX_DOCUMENT_SIZE = 5 * 1024 * 1024;
 
 const IMAGE_TYPES = [
   "image/jpeg",
@@ -20,6 +20,7 @@ export default function validateGymMedia(
   mimeType: string,
   fileSize: number
 ) {
+
   const allowedTypes =
     type === "VERIFICATION_DOCUMENT"
       ? DOCUMENT_TYPES

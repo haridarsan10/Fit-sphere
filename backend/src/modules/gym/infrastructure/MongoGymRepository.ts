@@ -168,4 +168,10 @@ export default class MongoGymRepository implements GymRepository {
 
     return Promise.all(docs.map(doc => this.toDomain(doc)));
   }
+
+  async findAll(): Promise<Gym[]> {
+    const docs=await GymModel.find()
+
+    return Promise.all(docs.map(doc=> this.toDomain(doc)))
+  }
 }

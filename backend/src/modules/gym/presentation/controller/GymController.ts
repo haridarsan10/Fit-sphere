@@ -2,13 +2,15 @@ import AddGym from "../../application/use-cases/AddGym.js";
 import GetGyms from "../../application/use-cases/GetGyms.js";
 import GetGymById from "../../application/use-cases/GetGymById.js";
 import UpdateGym from "../../application/use-cases/UpdateGym.js";
+import SubmitGymForApproval from "../../application/use-cases/SubmitGymForApproval.js";
 
 export default class gymController{
   constructor(
     private addGymUseCase:AddGym,
     private getGymUseCase:GetGyms,
     private getGymByIdUseCase:GetGymById,
-    private updateGymUseCase:UpdateGym
+    private updateGymUseCase:UpdateGym,
+    private submitForApprovalUseCase:SubmitGymForApproval
   ){}
 
   async addGym(req:any,res:any) {
@@ -90,5 +92,23 @@ export default class gymController{
     } catch (error:any) {
       return res.status(400).json({message:error.message})
     }    
+  }
+
+  async submitForApproval(req:any,res:any){
+    try {
+      const {gymId}=req.params
+
+      const result=await this.submitForApprovalUseCase.execute(gymId)
+
+    if (!result) {
+        return res.status(404).json({message: "Gym not found"});
+      }
+
+      return res.status(200).json(result) 
+
+      
+    } catch (error:any) {
+        return res.status(400).json({message:error.message})
+    }
   }
 }

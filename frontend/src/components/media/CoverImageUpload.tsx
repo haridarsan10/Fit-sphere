@@ -14,7 +14,7 @@ export default function CoverImageUpload({
     <MediaUpload
       mediaType="COVER_IMAGE"
       title="Gym Cover Image"
-      description="Upload your gym's cover image. Use a wide landscape image. JPG, PNG or WEBP."
+      description="Upload your gym's cover image. Use a wide landscape image (16:9 ratio). JPG, PNG or WEBP."
       files={files}
       onFilesChange={onFilesChange}
       multiple={false}

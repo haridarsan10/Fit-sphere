@@ -1,34 +1,17 @@
 
 import { useEffect, useState } from "react";
-import {
-  FileText,
-  ImageIcon,
-  RotateCcw,
-  X,
-} from "lucide-react";
-import { toast } from "react-toastify";
+import { FileText, Image as ImageIcon, Trash2, X } from "lucide-react";
 
 import type { ChangeEvent } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-
-import MediaCropper from "./MediaCropper";
 
 interface VerificationDocumentManagerProps {
   files: File[];
   onFilesChange: (files: File[]) => void;
 }
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 const ALLOWED_TYPES = [
   "application/pdf",
@@ -37,18 +20,12 @@ const ALLOWED_TYPES = [
   "image/webp",
 ];
 
-export default function VerificationDocumentManger({
+export default function VerificationDocumentManager({
   files,
   onFilesChange,
 }: VerificationDocumentManagerProps) {
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
-  const [cropIndex, setCropIndex] = useState<number | null>(null);
-  const [cropImageUrl, setCropImageUrl] = useState("");
 
-  const cropFile =
-    cropIndex !== null ? files[cropIndex] : null;
-
-  // Generate and clean up image preview URLs.
   useEffect(() => {
     const urls = files.map((file) =>
       file.type.startsWith("image/")
@@ -65,252 +42,142 @@ export default function VerificationDocumentManger({
     };
   }, [files]);
 
-  // Generate a separate URL for the cropper.
-  useEffect(() => {
-    if (!cropFile || !cropFile.type.startsWith("image/")) {
-      setCropImageUrl("");
-      return;
-    }
+  const handleFileSelect = (event: ChangeEvent<HTMLInputElement>) => {
+    const selectedFiles = Array.from(event.target.files ?? []);
 
-    const url = URL.createObjectURL(cropFile);
-    setCropImageUrl(url);
-
-    return () => URL.revokeObjectURL(url);
-  }, [cropFile]);
-
-  const handleFileSelect = (
-    event: ChangeEvent<HTMLInputElement>
-  ) => {
-    const selectedFiles = Array.from(
-      event.target.files ?? []
-    );
-
+    // Allow selecting the same file again.
     event.target.value = "";
 
-    if (!selectedFiles.length) return;
+    const validFiles: File[] = [];
 
-    const validFiles = selectedFiles.filter((file) => {
+    for (const file of selectedFiles) {
       if (!ALLOWED_TYPES.includes(file.type)) {
-        toast.error(
-          `${file.name}: Only PDF, JPG, PNG and WEBP files are allowed.`
-        );
-        return false;
+        alert(`${file.name}: Only PDF, JPG, PNG and WEBP files are allowed.`);
+        continue;
       }
 
       if (file.size > MAX_FILE_SIZE) {
-        toast.error(
-          `${file.name}: File size cannot exceed 10 MB.`
-        );
-        return false;
+        alert(`${file.name}: File size must not exceed 5 MB.`);
+        continue;
       }
 
-      return true;
-    });
+      validFiles.push(file);
+    }
 
-    if (validFiles.length) {
+    if (validFiles.length > 0) {
       onFilesChange([...files, ...validFiles]);
     }
   };
 
-  const handleCrop = (index: number) => {
-    const file = files[index];
-
-    if (!file?.type.startsWith("image/")) return;
-
-    setCropIndex(index);
-  };
-
-  const handleCropConfirm = (croppedFile: File) => {
-    if (cropIndex === null) return;
-
-    onFilesChange(
-      files.map((file, index) =>
-        index === cropIndex ? croppedFile : file
-      )
-    );
-
-    setCropIndex(null);
-  };
-
-  // Cancelling crop discards the selected image.
-  const handleCropCancel = () => {
-    if (cropIndex === null) return;
-
-    onFilesChange(
-      files.filter((_, index) => index !== cropIndex)
-    );
-
-    setCropIndex(null);
-  };
-
   const handleRemoveFile = (index: number) => {
-    onFilesChange(
-      files.filter((_, fileIndex) => fileIndex !== index)
-    );
-
-    if (cropIndex === index) {
-      setCropIndex(null);
-    } else if (cropIndex !== null && cropIndex > index) {
-      setCropIndex((previous) =>
-        previous === null ? null : previous - 1
-      );
-    }
+    onFilesChange(files.filter((_, fileIndex) => fileIndex !== index));
   };
 
-  const handleClearSelection = () => {
+  const handleClearAll = () => {
     onFilesChange([]);
-    setCropIndex(null);
   };
 
   return (
-    <>
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <FileText className="h-5 w-5 text-muted-foreground" />
+    <div className="space-y-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h3 className="text-sm font-semibold">
+            Verification Documents
+          </h3>
 
-            <CardTitle>Verification Documents</CardTitle>
-          </div>
+          <p className="text-sm text-muted-foreground">
+            Upload business registration, ownership proof or other
+            supporting documents. PDF and image formats are supported.
+          </p>
+        </div>
 
-          <CardDescription>
-            Select documents required to verify your gym.
-            Accepted formats: PDF, JPG, PNG and WEBP.
-            Maximum file size: 10 MB per document.
-            Images can optionally be cropped before saving.
-          </CardDescription>
-        </CardHeader>
+        {files.length > 0 && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleClearAll}
+          >
+            <Trash2 className="mr-2 h-4 w-4" />
+            Clear All
+          </Button>
+        )}
+      </div>
 
-        <CardContent className="space-y-4">
-          {/* File Selection */}
-          <div className="space-y-2">
-            <Label htmlFor="verification-document">
-              Add Documents
-            </Label>
+      <div className="rounded-lg border border-dashed p-6 text-center">
+        <input
+          id="verification-documents"
+          type="file"
+          accept=".pdf,.jpg,.jpeg,.png,.webp"
+          multiple
+          onChange={handleFileSelect}
+          className="hidden"
+        />
 
-            <Input
-              id="verification-document"
-              type="file"
-              accept=".pdf,image/jpeg,image/png,image/webp"
-              multiple
-              onChange={handleFileSelect}
-            />
-          </div>
+        <label
+          htmlFor="verification-documents"
+          className="flex cursor-pointer flex-col items-center gap-2"
+        >
+          <FileText className="h-8 w-8 text-muted-foreground" />
 
-          {/* Selected Documents */}
-          {files.length > 0 ? (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <Label>
-                  Selected Documents ({files.length})
-                </Label>
+          <span className="text-sm font-medium">
+            Click to upload verification documents
+          </span>
+
+          <span className="text-xs text-muted-foreground">
+            PDF, JPG, PNG or WEBP · Maximum 5 MB per file
+          </span>
+        </label>
+      </div>
+
+      {files.length > 0 && (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {files.map((file, index) => {
+            const isImage = file.type.startsWith("image/");
+
+            return (
+              <div
+                key={`${file.name}-${file.lastModified}-${index}`}
+                className="flex items-center gap-3 rounded-lg border p-3"
+              >
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
+                  {isImage && previewUrls[index] ? (
+                    <img
+                      src={previewUrls[index]}
+                      alt={file.name}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : isImage ? (
+                    <ImageIcon className="h-6 w-6 text-muted-foreground" />
+                  ) : (
+                    <FileText className="h-6 w-6 text-muted-foreground" />
+                  )}
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">
+                    {file.name}
+                  </p>
+
+                  <p className="text-xs text-muted-foreground">
+                    {(file.size / (1024 * 1024)).toFixed(2)} MB
+                  </p>
+                </div>
 
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
-                  onClick={handleClearSelection}
+                  size="icon"
+                  onClick={() => handleRemoveFile(index)}
+                  aria-label={`Remove ${file.name}`}
                 >
-                  Clear all
+                  <X className="h-4 w-4" />
                 </Button>
               </div>
-
-              <div className="h-44 space-y-2 overflow-y-auto rounded-lg border bg-muted/20 p-2">
-                {files.map((file, index) => {
-                  const isPdf =
-                    file.type === "application/pdf";
-
-                  return (
-                    <div
-                      key={`${file.name}-${file.lastModified}-${index}`}
-                      className="flex items-center gap-3 rounded-md border bg-background p-2"
-                    >
-                      {/* Thumbnail */}
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
-                        {isPdf ? (
-                          <FileText className="h-6 w-6 text-muted-foreground" />
-                        ) : previewUrls[index] ? (
-                          <img
-                            src={previewUrls[index]}
-                            alt={file.name}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <ImageIcon className="h-6 w-6 text-muted-foreground" />
-                        )}
-                      </div>
-
-                      {/* File Details */}
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-medium">
-                          {file.name}
-                        </p>
-
-                        <p className="text-xs text-muted-foreground">
-                          {(file.size / (1024 * 1024)).toFixed(2)} MB
-                          {" · "}
-                          {isPdf ? "PDF" : "Image"}
-                        </p>
-                      </div>
-
-                      {/* Optional Image Crop */}
-                      {!isPdf && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 shrink-0"
-                          onClick={() => handleCrop(index)}
-                          title="Crop image"
-                          aria-label={`Crop ${file.name}`}
-                        >
-                          <RotateCcw className="h-4 w-4" />
-                        </Button>
-                      )}
-
-                      {/* Remove */}
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 shrink-0 text-destructive hover:text-destructive"
-                        onClick={() => handleRemoveFile(index)}
-                        title="Remove document"
-                        aria-label={`Remove ${file.name}`}
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
-            <div className="flex h-44 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/20 text-center">
-              <FileText className="mb-2 h-8 w-8 text-muted-foreground" />
-
-              <p className="text-sm font-medium">
-                No documents selected
-              </p>
-
-              <p className="text-xs text-muted-foreground">
-                Select documents to add to your pending changes.
-              </p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Image Cropper */}
-      {cropFile && cropImageUrl && (
-        <MediaCropper
-          imageSrc={cropImageUrl}
-          fileName={cropFile.name}
-          fileType={cropFile.type}
-          aspect={4 / 3}
-          onCancel={handleCropCancel}
-          onConfirm={handleCropConfirm}
-        />
+            );
+          })}
+        </div>
       )}
-    </>
+    </div>
   );
 }

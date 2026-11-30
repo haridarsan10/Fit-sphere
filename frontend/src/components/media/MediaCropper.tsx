@@ -38,19 +38,18 @@ export default function MediaCropper({
 }: MediaCropperProps) {
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
-
   const [croppedAreaPixels, setCroppedAreaPixels] =
     useState<Area | null>(null);
 
   const [isCropping, setIsCropping] = useState(false);
   const [error, setError] = useState("");
 
-  // Reset crop settings whenever a different image is opened.
   useEffect(() => {
     setCrop({ x: 0, y: 0 });
     setZoom(1);
     setCroppedAreaPixels(null);
     setError("");
+    setIsCropping(false);
   }, [imageSrc, aspect]);
 
   const handleCropComplete = useCallback(
@@ -61,12 +60,7 @@ export default function MediaCropper({
   );
 
   const handleApplyCrop = async () => {
-    if (isCropping) return;
-
-    if (!croppedAreaPixels) {
-      setError("Please wait for the image to load and try again.");
-      return;
-    }
+    if (isCropping || !croppedAreaPixels) return;
 
     try {
       setIsCropping(true);
@@ -80,24 +74,36 @@ export default function MediaCropper({
       );
 
       onConfirm(croppedFile);
-    } catch {
-      setError(
-        "Unable to crop this image. Please try again."
-      );
+    } catch (error) {
+      console.error("Image cropping failed:", error);
+      setError("Unable to crop this image. Please try again.");
     } finally {
       setIsCropping(false);
     }
   };
 
-  const handleDialogChange = (open: boolean) => {
-    if (!open && !isCropping) {
+  const handleCancel = () => {
+    if (!isCropping) {
       onCancel();
     }
   };
 
   return (
-    <Dialog open onOpenChange={handleDialogChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) handleCancel();
+      }}
+    >
+      <DialogContent
+        className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
+        onEscapeKeyDown={(event) => {
+          if (isCropping) event.preventDefault();
+        }}
+        onInteractOutside={(event) => {
+          if (isCropping) event.preventDefault();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Adjust Image</DialogTitle>
 
@@ -107,7 +113,6 @@ export default function MediaCropper({
           </DialogDescription>
         </DialogHeader>
 
-        {/* Crop Area */}
         <div
           className="relative mx-auto w-full max-w-xl overflow-hidden rounded-lg bg-black"
           style={{
@@ -128,15 +133,12 @@ export default function MediaCropper({
           />
         </div>
 
-        {/* Zoom Control */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <ZoomIn className="h-4 w-4 text-muted-foreground" />
 
-              <span className="text-sm font-medium">
-                Zoom
-              </span>
+              <span className="text-sm font-medium">Zoom</span>
             </div>
 
             <span className="text-sm text-muted-foreground">
@@ -159,19 +161,15 @@ export default function MediaCropper({
           </div>
         </div>
 
-        {/* Error */}
         {error && (
-          <p className="text-sm text-destructive">
-            {error}
-          </p>
+          <p className="text-sm text-destructive">{error}</p>
         )}
 
-        {/* Actions */}
         <DialogFooter>
           <Button
             type="button"
             variant="outline"
-            onClick={onCancel}
+            onClick={handleCancel}
             disabled={isCropping}
           >
             Cancel

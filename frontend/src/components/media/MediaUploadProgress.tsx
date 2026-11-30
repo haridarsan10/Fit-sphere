@@ -20,10 +20,9 @@ export default function MediaUploadProgress({
   fileName,
   errorMessage,
 }: MediaUploadProgressProps) {
-  const normalizedProgress = Math.min(
-    100,
-    Math.max(0, progress)
-  );
+  const normalizedProgress = Number.isFinite(progress)
+    ? Math.min(100, Math.max(0, progress))
+    : 0;
 
   const displayedProgress =
     status === "success" ? 100 : normalizedProgress;
@@ -75,7 +74,13 @@ export default function MediaUploadProgress({
 
       <Progress
         value={displayedProgress}
-        className="h-1.5"
+        className={`h-1.5 ${
+          status === "error"
+            ? "[&>div]:bg-destructive"
+            : status === "success"
+              ? "[&>div]:bg-green-600"
+              : ""
+        }`}
       />
 
       {status === "error" && (

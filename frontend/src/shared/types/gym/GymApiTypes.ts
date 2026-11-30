@@ -11,8 +11,8 @@ export interface AddGymInput {
 
 export interface AddGymMediaInput {
   gym_id: string;
-  file: File;
   type: GymMediaType;
+  file: File;
   caption?: string;
   display_order?: number;
 }

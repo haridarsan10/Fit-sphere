@@ -93,7 +93,6 @@ export default class UpdateGym{
     const updatedGym = await this.gymRepo.update(gym);
 
     return updatedGym;
-
     
   }
 }

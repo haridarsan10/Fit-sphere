@@ -17,7 +17,7 @@ export const gymMediaSchema = z.object({
       "File cannot be empty"
     )
     .refine(
-      (file) => file.size <= 10 * 1024 * 1024,
+      (file) => file.size <= 5 * 1024 * 1024,
       "File size must be less than 10MB"
     )
     .refine(
