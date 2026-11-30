@@ -1,7 +1,8 @@
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, ImageIcon, Images, Save, X } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
+import { toast } from "react-toastify";
 
 import { gymOwnerManageGymMediaRoute } from "@/app/router/gymOwner/gymOwnerManageGymMediaRoute";
 
@@ -19,13 +20,14 @@ import {
 
 import { useGetGymById } from "../hooks/useGetGymById";
 import { useAddGymMedia } from "../hooks/useAddGymMedia";
+import { useUpdateGymMedia } from "../hooks/useUpdateGymMedia";
 import { usedeleteGymMedia } from "../hooks/useDeleteGymMedia";
 
 import LogoUpload from "@/components/media/LogoUpload";
 import CoverImageUpload from "@/components/media/CoverImageUpload";
 import GalleryManager from "@/components/media/GalleryManager";
 import FacilityImageManager from "@/components/media/FacilityImageManager";
-import VerificationDocumentManger from "@/components/media/VerificationDocumentManager";
+import VerificationDocumentManager from "@/components/media/VerificationDocumentManager";
 import MediaPreview from "@/components/media/MediaPreview";
 
 import type { GymMedia, GymMediaType } from "@/shared/types/gym/GymTypes";
@@ -45,6 +47,24 @@ const INITIAL_PENDING_MEDIA: PendingMedia = {
   facility: [],
   verificationDocuments: [],
 };
+
+type UploadGroup = {
+  key: keyof PendingMedia;
+  type: GymMediaType;
+  label: string;
+};
+
+const UPLOAD_GROUPS: UploadGroup[] = [
+  { key: "logo", type: "LOGO", label: "Gym logo" },
+  { key: "coverImage", type: "COVER_IMAGE", label: "Cover image" },
+  { key: "gallery", type: "GALLERY", label: "Gallery image" },
+  { key: "facility", type: "FACILITY", label: "Facility image" },
+  {
+    key: "verificationDocuments",
+    type: "VERIFICATION_DOCUMENT",
+    label: "Verification document",
+  },
+];
 
 interface UploadedMediaSectionProps {
   title: string;
@@ -87,9 +107,7 @@ function UploadedMediaSection({
           <div className="flex h-28 flex-col items-center justify-center rounded-lg border border-dashed bg-muted/20 text-center">
             <ImageIcon className="mb-2 h-6 w-6 text-muted-foreground" />
 
-            <p className="text-sm font-medium">
-              No uploaded media
-            </p>
+            <p className="text-sm font-medium">No uploaded media</p>
 
             <p className="text-xs text-muted-foreground">
               Uploaded files will appear here.
@@ -103,7 +121,6 @@ function UploadedMediaSection({
 
 export default function ManageGymMedia() {
   const navigate = useNavigate();
-
   const { gymId } = gymOwnerManageGymMediaRoute.useParams();
 
   const {
@@ -113,15 +130,33 @@ export default function ManageGymMedia() {
   } = useGetGymById(gymId);
 
   const addMediaMutation = useAddGymMedia();
+  const updateMediaMutation = useUpdateGymMedia();
   const deleteMediaMutation = usedeleteGymMedia(gymId);
 
   const [pendingMedia, setPendingMedia] =
-    useState<PendingMedia>(INITIAL_PENDING_MEDIA);
+    useState<PendingMedia>({ ...INITIAL_PENDING_MEDIA });
 
   const [pendingDeletions, setPendingDeletions] =
     useState<string[]>([]);
 
   const [isSaving, setIsSaving] = useState(false);
+
+  const [saveProgress, setSaveProgress] = useState({
+    completed: 0,
+    total: 0,
+    currentAction: "",
+  });
+
+  // Clear unsaved changes when switching to another gym.
+  useEffect(() => {
+    setPendingMedia({ ...INITIAL_PENDING_MEDIA });
+    setPendingDeletions([]);
+    setSaveProgress({
+      completed: 0,
+      total: 0,
+      currentAction: "",
+    });
+  }, [gymId]);
 
   // Parent-controlled file handlers.
   const handleLogoFilesChange = useCallback((files: File[]) => {
@@ -192,77 +227,166 @@ export default function ManageGymMedia() {
   const hasPendingChanges =
     hasPendingUploads || pendingDeletions.length > 0;
 
+  const pendingUploadCount = Object.values(pendingMedia).reduce(
+    (total, files) => total + files.length,
+    0
+  );
+
   // Discard all unsaved changes.
   const handleCancelChanges = () => {
-    setPendingMedia({
-      ...INITIAL_PENDING_MEDIA,
-    });
+    if (isSaving) return;
 
+    setPendingMedia({ ...INITIAL_PENDING_MEDIA });
     setPendingDeletions([]);
+    setSaveProgress({
+      completed: 0,
+      total: 0,
+      currentAction: "",
+    });
   };
 
-  // Upload all files first, then process deletions.
+  const removePendingFile = (
+    key: keyof PendingMedia,
+    file: File
+  ) => {
+    setPendingMedia((previous) => ({
+      ...previous,
+      [key]: previous[key].filter(
+        (pendingFile) => pendingFile !== file
+      ),
+    }));
+  };
+
+  const completeOperation = () => {
+    setSaveProgress((previous) => ({
+      ...previous,
+      completed: previous.completed + 1,
+    }));
+  };
+
+  // Save uploads, replacements and deletions sequentially.
   const handleSaveChanges = async () => {
-    if (!hasPendingChanges || isSaving) return;
+    if (!hasPendingChanges || isSaving || !gym) return;
 
     setIsSaving(true);
 
-    const uploadGroups: {
-      key: keyof PendingMedia;
-      type: GymMediaType;
-    }[] = [
-      { key: "logo", type: "LOGO" },
-      { key: "coverImage", type: "COVER_IMAGE" },
-      { key: "gallery", type: "GALLERY" },
-      { key: "facility", type: "FACILITY" },
-      {
-        key: "verificationDocuments",
-        type: "VERIFICATION_DOCUMENT",
-      },
-    ];
+    const totalOperations =
+      pendingUploadCount + pendingDeletions.length;
+
+    setSaveProgress({
+      completed: 0,
+      total: totalOperations,
+      currentAction: "Preparing changes...",
+    });
+
+    let hasFailure = false;
 
     try {
-      // STEP 1: Upload all pending files sequentially.
-      for (const group of uploadGroups) {
+      // STEP 1: Upload new files and replace existing logo/cover.
+      for (const group of UPLOAD_GROUPS) {
         const files = [...pendingMedia[group.key]];
 
         for (const file of files) {
-          await addMediaMutation.mutateAsync({
-            gym_id: gymId,
-            type: group.type,
-            file,
-          });
-
-          // Remove successfully uploaded file from pending state.
-          // This prevents duplicate uploads if a later file fails.
-          setPendingMedia((previous) => ({
+          setSaveProgress((previous) => ({
             ...previous,
-            [group.key]: previous[group.key].filter(
-              (pendingFile) => pendingFile !== file
-            ),
+            currentAction: `Saving ${group.label.toLowerCase()}...`,
           }));
+
+          // Logo and cover are single-record media.
+          // Replace the existing record instead of creating a duplicate.
+          if (group.key === "logo" || group.key === "coverImage") {
+            const existingMedia =
+              group.key === "logo"
+                ? gym.media?.logo
+                : gym.media?.cover_image;
+
+            if (existingMedia) {
+              await updateMediaMutation.mutateAsync({
+                gym_id: gymId,
+                media_id: existingMedia.id,
+                file,
+              });
+
+              // A replacement supersedes a staged deletion
+              // of the same logo/cover record.
+              setPendingDeletions((previous) =>
+                previous.filter((id) => id !== existingMedia.id)
+              );
+            } else {
+              await addMediaMutation.mutateAsync({
+                gym_id: gymId,
+                type: group.type,
+                file,
+              });
+            }
+          } else {
+            // Gallery, facility and verification documents are new records.
+            await addMediaMutation.mutateAsync({
+              gym_id: gymId,
+              type: group.type,
+              file,
+            });
+          }
+
+          // Remove only after the API operation succeeds.
+          removePendingFile(group.key, file);
+          completeOperation();
         }
       }
 
-      // STEP 2: Only after every upload succeeds,
-      // process staged deletions sequentially.
-      const deletions = [...pendingDeletions];
+      // STEP 2: Process remaining staged deletions.
+      // Successfully replaced logo/cover IDs were removed above.
+      const deletions = [...pendingDeletions].filter((mediaId) => {
+        const replacingLogo =
+          pendingMedia.logo.length > 0 &&
+          gym.media?.logo?.id === mediaId;
+
+        const replacingCover =
+          pendingMedia.coverImage.length > 0 &&
+          gym.media?.cover_image?.id === mediaId;
+
+        return !replacingLogo && !replacingCover;
+      });
 
       for (const mediaId of deletions) {
+        setSaveProgress((previous) => ({
+          ...previous,
+          currentAction: "Deleting uploaded media...",
+        }));
+
         await deleteMediaMutation.mutateAsync(mediaId);
 
-        // Remove successfully deleted ID from pending state.
         setPendingDeletions((previous) =>
           previous.filter((id) => id !== mediaId)
         );
+
+        completeOperation();
       }
+
+      toast.success("Gym media changes saved successfully.");
+
+      setSaveProgress({
+        completed: totalOperations,
+        total: totalOperations,
+        currentAction: "All changes saved.",
+      });
     } catch (error) {
-      // Keep failed and unprocessed changes for retry.
-      // Successful operations have already been removed
-      // from their respective pending lists.
+      hasFailure = true;
+
       console.error("Unable to save gym media changes:", error);
+
+      toast.error(
+        "Some changes could not be saved. Your remaining changes are still pending. Please retry."
+      );
     } finally {
       setIsSaving(false);
+
+      if (!hasFailure) {
+        setSaveProgress((previous) => ({
+          ...previous,
+          currentAction: "",
+        }));
+      }
     }
   };
 
@@ -306,6 +430,13 @@ export default function ManageGymMedia() {
   const verificationMedia =
     gym.media?.verification_documents ?? [];
 
+  const progressPercentage =
+    saveProgress.total > 0
+      ? Math.round(
+          (saveProgress.completed / saveProgress.total) * 100
+        )
+      : 0;
+
   return (
     <PageContainer>
       {/* Page Header */}
@@ -315,6 +446,7 @@ export default function ManageGymMedia() {
           variant="outline"
           size="icon"
           onClick={handleGoBack}
+          disabled={isSaving}
         >
           <ArrowLeft className="h-4 w-4" />
         </Button>
@@ -330,7 +462,6 @@ export default function ManageGymMedia() {
         <CardHeader>
           <div className="flex items-center gap-2">
             <ImageIcon className="h-5 w-5 text-muted-foreground" />
-
             <CardTitle>{gym.name}</CardTitle>
           </div>
 
@@ -375,6 +506,11 @@ export default function ManageGymMedia() {
           <GalleryManager
             files={pendingMedia.gallery}
             onFilesChange={handleGalleryFilesChange}
+            existingCount={
+              galleryMedia.filter(
+                (media) => !pendingDeletions.includes(media.id)
+              ).length
+            }
           />
 
           <FacilityImageManager
@@ -384,7 +520,7 @@ export default function ManageGymMedia() {
         </div>
 
         {/* Verification Documents */}
-        <VerificationDocumentManger
+        <VerificationDocumentManager
           files={pendingMedia.verificationDocuments}
           onFilesChange={handleVerificationFilesChange}
         />
@@ -392,7 +528,7 @@ export default function ManageGymMedia() {
         {/* Common Save and Cancel Actions */}
         <Card>
           <CardContent className="flex flex-col justify-between gap-4 pt-6 sm:flex-row sm:items-center">
-            <div>
+            <div className="min-w-0">
               <p className="text-sm font-medium">
                 {hasPendingChanges
                   ? "You have unsaved changes"
@@ -401,13 +537,12 @@ export default function ManageGymMedia() {
 
               <p className="text-xs text-muted-foreground">
                 {hasPendingUploads &&
-                  `${Object.values(pendingMedia).reduce(
-                    (total, files) => total + files.length,
-                    0
-                  )} file(s) waiting to upload`}
+                  `${pendingUploadCount} file(s) waiting to upload`}
+
                 {hasPendingUploads && pendingDeletions.length > 0
                   ? " · "
                   : ""}
+
                 {pendingDeletions.length > 0 &&
                   `${pendingDeletions.length} file(s) marked for deletion`}
               </p>
@@ -434,6 +569,31 @@ export default function ManageGymMedia() {
               </Button>
             </div>
           </CardContent>
+
+          {/* Save Progress */}
+          {isSaving && (
+            <CardContent className="space-y-2 pt-0">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>{saveProgress.currentAction}</span>
+                <span>
+                  {saveProgress.completed}/{saveProgress.total}
+                </span>
+              </div>
+
+              <div
+                className="h-2 w-full overflow-hidden rounded-full bg-muted"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progressPercentage}
+              >
+                <div
+                  className="h-full rounded-full bg-primary transition-all"
+                  style={{ width: `${progressPercentage}%` }}
+                />
+              </div>
+            </CardContent>
+          )}
         </Card>
       </div>
 

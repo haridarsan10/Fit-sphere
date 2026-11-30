@@ -1,8 +1,8 @@
+
 import { apiClient } from "../../../services/apiClient";
 import type { AddGymMediaInput } from "@/shared/types/gym/GymApiTypes";
 
-export default async function addGymMedia(data:AddGymMediaInput){
-
+export default async function addGymMedia(data: AddGymMediaInput) {
   const formData = new FormData();
 
   formData.append("file", data.file);
@@ -16,7 +16,10 @@ export default async function addGymMedia(data:AddGymMediaInput){
     formData.append("display_order", String(data.display_order));
   }
 
-  const response = await apiClient.post(`/gymMedia/${data.gym_id}/media`,formData);
+  const response = await apiClient.post(
+    `/gymMedia/${data.gym_id}/media`,
+    formData
+  );
 
   return response.data;
 }

@@ -25,10 +25,6 @@ export default class DeleteGymMedia {
       throw new Error("You are not authorized to access this gym")
     }
 
-    if (!gym.isDraft() && !gym.isRejected()) {
-      throw new Error("Only draft and rejected can be edited")
-    }
-
     const gymMedia = await this.gymMediaRepo.findById(data.media_id)
 
     if (!gymMedia) {

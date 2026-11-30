@@ -92,7 +92,7 @@ export default class MongoGymMediaRepository implements GymMediaRepository {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       }
     );

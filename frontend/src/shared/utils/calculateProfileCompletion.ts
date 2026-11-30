@@ -16,27 +16,6 @@ interface OperatingHoursEntry {
   close?: string | null;
 }
 
-interface ProfileCompletionGym {
-  name?: string;
-  description?: string;
-  gym_type?: string;
-  address?: {
-    address_line_1?: string;
-    city?: string;
-    state?: string;
-    country?: string;
-    pincode?: string;
-  };
-  contact_phone?: string;
-  email?: string;
-  operating_hours?: Record<string, OperatingHoursEntry> | null;
-  facilities?: string[];
-  media?: {
-    logo?: unknown;
-    cover_image?: unknown;
-    verification_documents?: unknown[];
-  };
-}
 
 export function calculateProfileCompletion(gym: Gym): number {
   const operatingHoursComplete = operatingDays.every((day) => {

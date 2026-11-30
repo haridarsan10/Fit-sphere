@@ -93,10 +93,6 @@ export default function GymDetails() {
     mutate()
   }
 
-  const handleReSubmitApproval=()=>{
-
-  }
-
   if (isLoading) {
     return (
       <PageContainer>

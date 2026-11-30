@@ -34,10 +34,6 @@ export default class AddGymMedia {
       throw new Error("You are not authorized to access this gym")
     }
 
-    if(!gym.isDraft() && !gym.isPending()){
-      throw new Error("Only draft and pending can be edited")
-    }
-
     validateGymMedia(
       data.type,
       data.mime_type,
