@@ -5,12 +5,14 @@ import express from "express";
 import authRoute from "./modules/auth/presentation/routes/authRoute.js";
 import gymRoute from "./modules/gym/presentation/routes/gymRoute.js";
 import gymMediaRoute from "./modules/gym/presentation/routes/gymMediaRoutes.js";
+import clientRoute from "./modules/client/presentation/routes/clientRoute.js";
 
 //Repositories
 import MongoOtpRepository from "./modules/auth/infrastructure/MongoOtpRepository.js";
 import MongoAccountRepository from "./modules/auth/infrastructure/MongoAccountRepository.js";
 import MongoGymRepository from "./modules/gym/infrastructure/MongoGymRepository.js";
 import MongoGymMediaRepository from "./modules/gym/infrastructure/MongoGymMediaRepository.js";
+import MongoClientRepository from "./modules/client/infrastructure/MongoClientRepository.js";
 
 //Use-cases
 import Register from "./modules/auth/application/use-cases/Register.js";
@@ -27,6 +29,7 @@ import RejectGym from "./modules/Admin/application/use-cases/RejectGym.js";
 import GetAllGyms from "./modules/Admin/application/use-cases/GetAllGyms.js";
 import GetGymByIdAdmin from "./modules/Admin/application/use-cases/GetGymByIdAdmin.js";
 
+import AddClient from "./modules/client/application/use-cases/AddClient.js";
 
 //Services
 import BcryptPasswordHasher from "./infrastructure/services/Bcrypt/BcryptPasswordHasher.js";
@@ -39,6 +42,7 @@ import { CloudinaryMediaStorage } from "./infrastructure/services/Cloudinary/Clo
 import authController from "./modules/auth/presentation/controller/authController.js";
 import gymController from "./modules/gym/presentation/controller/GymController.js";
 import gymMediaController from "./modules/gym/presentation/controller/GymMediaController.js";
+import clientController from "./modules/client/presentation/controller/clientController.js";
 
 //Infrastructure
 import { connectDB } from "./infrastructure/database/connect/MongoConnection.js";
@@ -49,6 +53,11 @@ import DeleteGymMedia from "./modules/gym/application/use-cases/DeleteGymMedia.j
 import adminRoute from "./modules/Admin/presentation/routes/adminRoute.js";
 import adminController from "./modules/Admin/presentation/controller/adminController.js";
 import SubmitGymForApproval from "./modules/gym/application/use-cases/SubmitGymForApproval.js";
+import ChangeClientStatus from "./modules/client/application/use-cases/ChangeClientStatus.js";
+import DeleteClient from "./modules/client/application/use-cases/DeleteClient.js";
+import GetClientById from "./modules/client/application/use-cases/GetClientById.js";
+import GetClients from "./modules/client/application/use-cases/GetClients.js";
+import UpdateClient from "./modules/client/application/use-cases/UpdateClient.js";
 
 
 
@@ -64,6 +73,7 @@ const accRepository=new MongoAccountRepository()
 const otpRepo=new MongoOtpRepository()
 const gymMediaRepo=new MongoGymMediaRepository()
 const gymRepo=new MongoGymRepository(gymMediaRepo)
+const clientRepo=new MongoClientRepository()
 
 
 //services
@@ -90,6 +100,13 @@ const addGymMedia= new AddGymMedia(mediastorage,gymRepo,gymMediaRepo)
 const updateGymMedia=new UpdateGymMedia(mediastorage,gymRepo,gymMediaRepo)
 const deleteGymMedia=new DeleteGymMedia(mediastorage,gymRepo,gymMediaRepo)
 
+const addClient=new AddClient(clientRepo,gymRepo)
+const changeClientStatus=new ChangeClientStatus(gymRepo,clientRepo)
+const deleteClient=new DeleteClient(gymRepo,clientRepo)
+const getClientById=new GetClientById(clientRepo,gymRepo)
+const getClients=new GetClients(clientRepo,gymRepo)
+const updateClient=new UpdateClient(clientRepo,gymRepo)
+
 const approveGymUseCase=new ApproveGym(gymRepo)
 const rejectGymUseCase=new RejectGym(gymRepo)
 const getAllGymsUseCase=new GetAllGyms(gymRepo)
@@ -100,6 +117,7 @@ const AuthController=new authController(verifyOtp,registerUsecase,loginUsecase)
 const GymController=new gymController(addGymUseCase,getGymUseCase,getGymByIdUseCase,updateGymUseCase,submitApprovalUseCase)
 const GymMediaController=new gymMediaController(addGymMedia,updateGymMedia,deleteGymMedia)
 const AdminController=new adminController(approveGymUseCase,rejectGymUseCase,getAllGymsUseCase,getGymByIdAdminUseCase)
+const ClientController=new clientController(addClient,getClients,getClientById,updateClient,deleteClient,changeClientStatus)
 
 app.get("/", (req, res) => {
   res.send("Backend running");
@@ -111,6 +129,7 @@ app.use('/api',authRoute(AuthController))
 app.use('/api/gym',gymRoute(GymController,tokenService))
 app.use('/api/gymMedia',gymMediaRoute(GymMediaController,tokenService))
 app.use('/api/admin',adminRoute(AdminController,tokenService))
+app.use('/api/client',clientRoute(ClientController,tokenService))
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);

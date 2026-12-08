@@ -10,12 +10,6 @@ export const operatingDays = [
   "sunday",
 ] as const;
 
-interface OperatingHoursEntry {
-  is_open?: boolean;
-  open?: string | null;
-  close?: string | null;
-}
-
 
 export function calculateProfileCompletion(gym: Gym): number {
   const operatingHoursComplete = operatingDays.every((day) => {
