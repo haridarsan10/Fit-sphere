@@ -1,10 +1,10 @@
 import express from "express"
 import authMiddleware from "../../../auth/presentation/middleware/authMiddleware.js"
-import clientController from "../controller/clientController.js"
+import ClientController from "../controller/ClientController.js"
 import type TokenService from "../../../auth/application/services/TokenService.js"
 import authRoleMiddleware from "../../../auth/presentation/middleware/authRoleMiddleware.js"
 
-export default function clientRoute(clientController:clientController,tokenService:TokenService){
+export default function clientRoute(clientController:ClientController,tokenService:TokenService){
   const router=express.Router()
 
   router.post("/addClient", authMiddleware(tokenService), authRoleMiddleware('Gymowner'),(req: any, res: any) => {

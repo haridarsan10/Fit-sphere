@@ -180,7 +180,7 @@ export default class MongoClientRepository implements ClientRepository {
       }
     );
 
-    if (!deletedClient) {
+    if (!deletedClient) { 
       throw new Error("Client not found or already deleted.");
     }
   }
