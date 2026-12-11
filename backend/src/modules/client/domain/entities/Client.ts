@@ -10,7 +10,6 @@ export type ClientStatus =
   phone: string;
 }
 
-// Client entity properties
 export interface ClientProps {
   id: string;
 
@@ -87,10 +86,6 @@ export default class Client {
     this.validate();
   }
 
-  // =========================
-  // VALIDATION
-  // =========================
-
   private validate(): void {
     if (!this.id?.trim()) {
       throw new Error("Client ID is required.");
@@ -163,9 +158,6 @@ export default class Client {
     }
   }
 
-  // =========================
-  // DELETED CLIENT PROTECTION
-  // =========================
 
   private ensureNotDeleted(): void {
     if (this.isDeleted()) {
@@ -173,9 +165,6 @@ export default class Client {
     }
   }
 
-  // =========================
-  // STATUS CHECKS
-  // =========================
 
   public isActive(): boolean {
     return this.status === "ACTIVE";
@@ -189,9 +178,6 @@ export default class Client {
     return this.status === "SUSPENDED";
   }
 
-  // =========================
-  // STATUS TRANSITIONS
-  // =========================
 
   public activate(): void {
     this.ensureNotDeleted();
@@ -226,9 +212,6 @@ export default class Client {
     this.updated_at = new Date();
   }
 
-  // =========================
-  // PERSONAL INFORMATION
-  // =========================
 
   public updatePersonalInformation(
     first_name: string,
@@ -265,9 +248,6 @@ export default class Client {
     this.updated_at = new Date();
   }
 
-  // =========================
-  // EMERGENCY CONTACT
-  // =========================
 
   public updateEmergencyContact(
     contact: EmergencyContact | null
@@ -279,10 +259,6 @@ export default class Client {
     this.emergency_contact = contact;
     this.updated_at = new Date();
   }
-
-  // =========================
-  // ACCOUNT LINKING
-  // =========================
 
   public linkAccount(account_id: string): void {
     this.ensureNotDeleted();
@@ -314,9 +290,6 @@ export default class Client {
     return this.account_id !== null;
   }
 
-  // =========================
-  // SOFT DELETION
-  // =========================
 
   public isDeleted(): boolean {
     return this.deleted_at !== null;

@@ -11,6 +11,7 @@ import gymMediaRoute from "./modules/gym/presentation/routes/gymMediaRoutes.js";
 import clientRoute from "./modules/client/presentation/routes/clientRoute.js";
 import trainerRoute from "./modules/trainer/presentation/routes/trainerRoute.js";
 import adminRoute from "./modules/Admin/presentation/routes/adminRoute.js";
+import assignmentRoute from "./modules/assignment/presentation/routes/assignmentRoute.js";
 
 //REPOSITORIES
 
@@ -28,6 +29,8 @@ import MongoClientRepository from "./modules/client/infrastructure/MongoClientRe
 // Trainer
 import MongoTrainerRepository from "./modules/trainer/infrastructure/MongoTrainerRepository.js";
 
+//Assignment
+import MongoTrainerClientAssignmentRepository from "./modules/assignment/infrastructure/MongoTrainerClientAssignmentRepository.js";
 
 //USE CASES
 
@@ -65,6 +68,14 @@ import UpdateTrainer from "./modules/trainer/application/use-cases/UpdateTrainer
 import DeleteTrainer from "./modules/trainer/application/use-cases/DeleteTrainer.js";
 import ChangeTrainerStatus from "./modules/trainer/application/use-cases/ChangeTrainerStatus.js";
 
+//Assignment
+import CreateTrainerClientAssignment from "./modules/assignment/application/use-cases/CreateTrainerClientAssignment.js";
+import EndAssignment from "./modules/assignment/application/use-cases/EndAssignment.js";
+import GetAssignments from "./modules/assignment/application/use-cases/GetAssignments.js";
+import GetClientAssignmentHistory from "./modules/assignment/application/use-cases/GetClientAssignmentHistory.js";
+import GetTrainerAssignments from "./modules/assignment/application/use-cases/GetTrainerAssignments.js";
+import ReassignTrainerClient from "./modules/assignment/application/use-cases/ReassignTrainerClient.js";
+
 // Admin
 import ApproveGym from "./modules/Admin/application/use-cases/ApproveGym.js";
 import RejectGym from "./modules/Admin/application/use-cases/RejectGym.js";
@@ -89,6 +100,7 @@ import gymMediaController from "./modules/gym/presentation/controller/GymMediaCo
 import clientController from "./modules/client/presentation/controller/ClientController.js";
 import trainerController from "./modules/trainer/presentation/controller/TrainerController.js";
 import adminController from "./modules/Admin/presentation/controller/adminController.js";
+import trainerClientAssignmentController from "./modules/assignment/presentation/controller/TrainerClientAssignmentController.js";
 
 
 // DATABASE
@@ -110,6 +122,7 @@ const gymMediaRepo=new MongoGymMediaRepository()
 const gymRepo=new MongoGymRepository(gymMediaRepo)
 const clientRepo=new MongoClientRepository()
 const trainerRepo=new MongoTrainerRepository()
+const assignmentRepo=new MongoTrainerClientAssignmentRepository()
 
 
 //services
@@ -151,6 +164,12 @@ const updateTrainer = new UpdateTrainer(trainerRepo, gymRepo);
 const deleteTrainer = new DeleteTrainer(gymRepo, trainerRepo);
 const changeTrainerStatus = new ChangeTrainerStatus(gymRepo, trainerRepo);
 
+const createAssignment=new CreateTrainerClientAssignment(assignmentRepo,gymRepo,trainerRepo,clientRepo)
+const endAssignment=new EndAssignment(assignmentRepo,gymRepo)
+const getAssignments=new GetAssignments(assignmentRepo,gymRepo)
+const getTrainerAssignments=new GetTrainerAssignments(gymRepo,trainerRepo,assignmentRepo)
+const reassignAssignment=new ReassignTrainerClient(assignmentRepo,gymRepo,trainerRepo,clientRepo)
+const clientAssignmentHistory=new GetClientAssignmentHistory(assignmentRepo,gymRepo,clientRepo)
 
 const approveGymUseCase=new ApproveGym(gymRepo)
 const rejectGymUseCase=new RejectGym(gymRepo)
@@ -164,7 +183,7 @@ const GymMediaController=new gymMediaController(addGymMedia,updateGymMedia,delet
 const AdminController=new adminController(approveGymUseCase,rejectGymUseCase,getAllGymsUseCase,getGymByIdAdminUseCase)
 const ClientController=new clientController(addClient,getClients,getClientById,updateClient,deleteClient,changeClientStatus)
 const TrainerController=new trainerController(addTrainer,getTrainers,getTrainerById,updateTrainer,deleteTrainer,changeTrainerStatus)
-
+const AssignmentController=new trainerClientAssignmentController(createAssignment,endAssignment,getAssignments,getTrainerAssignments,clientAssignmentHistory,reassignAssignment)
 
 app.get("/", (req, res) => {
   res.send("Backend running");
@@ -178,6 +197,7 @@ app.use('/api/gymMedia',gymMediaRoute(GymMediaController,tokenService))
 app.use('/api/admin',adminRoute(AdminController,tokenService))
 app.use('/api/client',clientRoute(ClientController,tokenService))
 app.use('/api/trainer',trainerRoute(TrainerController,tokenService))
+app.use('/api/assignment',assignmentRoute(AssignmentController,tokenService))
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
