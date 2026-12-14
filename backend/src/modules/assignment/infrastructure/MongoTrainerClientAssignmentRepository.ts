@@ -77,7 +77,7 @@ export default class MongoTrainerClientAssignmentRepository implements TrainerCl
         },
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       }
     );

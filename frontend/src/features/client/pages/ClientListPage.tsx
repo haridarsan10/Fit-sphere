@@ -275,12 +275,13 @@ export default function ClientListPage() {
                       <th className="px-4 py-3 font-medium">Email</th>
                       <th className="px-4 py-3 font-medium">Joined</th>
                       <th className="px-4 py-3 font-medium">Status</th>
+                      <th className="px-4 py-3 font-medium">Action</th>
                     </tr>
                   </thead>
 
                   <tbody>
                     {filteredClients.map((client) => (
-                      <tr onClick={()=>handleView(client.id,client.gym_id)}
+                      <tr
                         key={client.id}
                         className="border-b last:border-0 hover:bg-muted/40"
                       >
@@ -309,7 +310,11 @@ export default function ClientListPage() {
                           >
                             {client.status}
                           </Badge>
-                        </td>    
+                        </td> 
+
+                        <td>
+                            <Button  onClick={()=>handleView(client.id,client.gym_id)}>View</Button>
+                        </td>   
 
                       </tr>
                     ))}

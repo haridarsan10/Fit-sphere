@@ -1,22 +1,42 @@
 
-import { Link, useParams } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
+
 import PageContainer from "@/components/common/PageContainer";
 import PageHeader from "@/components/common/PageHeader";
 import { SectionCard } from "@/components/common/SectionCard";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+
 import { useGetTrainerById } from "../hooks/useGetTrainerById";
 import { useChangeTrainerStatus } from "../hooks/useChangeTrainerStatus";
 import { trainerDetailsRoute } from "@/app/router/trainer/trainerDetailsRoute";
 
-const TrainerDetailsPage = () => {
-  const { gymId, trainerId } = trainerDetailsRoute.useParams()
+import { useGetClients } from "@/features/client/hooks/useGetClients";
+import useGetTrainerAssignments from "@/features/assignment/hooks/useGetTrainerAssignments";
 
-  const { data: trainer, isLoading, isError } = useGetTrainerById(
-    gymId,
-    trainerId
-  );
+const TrainerDetailsPage = () => {
+  const { gymId, trainerId } = trainerDetailsRoute.useParams();
+
+  const {
+    data: trainer,
+    isLoading,
+    isError,
+  } = useGetTrainerById(gymId, trainerId);
+
+  const {
+    data: clientsData,
+    isLoading: clientsLoading,
+    isError: clientsError,
+  } = useGetClients(gymId);
+
+  const {
+    data: assignmentsData,
+    isLoading: assignmentsLoading,
+    isError: assignmentsError,
+  } = useGetTrainerAssignments(gymId, trainerId);
 
   const changeStatusMutation = useChangeTrainerStatus();
+
   const handleStatusChange = (
     status: "ACTIVE" | "INACTIVE" | "SUSPENDED"
   ) => {
@@ -34,6 +54,13 @@ const TrainerDetailsPage = () => {
   if (isError || !trainer) {
     return <PageContainer>Unable to load trainer details.</PageContainer>;
   }
+
+  const clients = clientsData?.clients ?? [];
+  const assignments = assignmentsData?.assignments ?? [];
+
+  const activeAssignments = assignments.filter(
+    (assignment) => assignment.status === "ACTIVE"
+  );
 
   return (
     <PageContainer>
@@ -101,9 +128,7 @@ const TrainerDetailsPage = () => {
 
           <div>
             <p className="text-sm text-muted-foreground">Joined At</p>
-            <p>
-              {new Date(trainer.joined_at).toLocaleDateString()}
-            </p>
+            <p>{new Date(trainer.joined_at).toLocaleDateString()}</p>
           </div>
 
           <div className="md:col-span-2">
@@ -142,6 +167,77 @@ const TrainerDetailsPage = () => {
             </Button>
           )}
         </div>
+      </SectionCard>
+
+      <SectionCard
+        title="Assigned Clients"
+        description={`${activeAssignments.length} active client assignments`}
+      >
+        {assignmentsLoading || clientsLoading ? (
+          <p className="text-sm text-muted-foreground">
+            Loading assigned clients...
+          </p>
+        ) : assignmentsError || clientsError ? (
+          <p className="text-sm text-destructive">
+            Unable to load assigned clients.
+          </p>
+        ) : activeAssignments.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            No clients are currently assigned to this trainer.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {activeAssignments.map((assignment) => {
+              const client = clients.find(
+                (item) => item.id === assignment.client_id
+              );
+
+              return (
+                <div
+                  key={assignment.id}
+                  className="flex flex-col gap-3 rounded-md border p-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="space-y-1">
+                    <p className="font-medium">
+                      {client
+                        ? `${client.first_name} ${client.last_name}`
+                        : "Client information unavailable"}
+                    </p>
+
+                    <p className="text-sm text-muted-foreground">
+                      {client?.phone ?? "Phone not available"}
+                    </p>
+
+                    <p className="text-sm text-muted-foreground">
+                      Assigned:{" "}
+                      {new Date(
+                        assignment.assigned_at
+                      ).toLocaleDateString()}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <Badge variant="outline">ACTIVE</Badge>
+
+                    {client && (
+                      <Button asChild size="sm" variant="outline">
+                        <Link
+                          to="/gym-owner/clients/$gymId/$clientId"
+                          params={{
+                            gymId,
+                            clientId: client.id,
+                          }}
+                        >
+                          View Client
+                        </Link>
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </SectionCard>
     </PageContainer>
   );
