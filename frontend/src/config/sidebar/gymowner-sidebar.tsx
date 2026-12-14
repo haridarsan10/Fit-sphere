@@ -22,8 +22,8 @@ export const gymownerSidebarData = {
       icon: Building2,
     },
     {
-      title: "Members",
-      url: "/gymowner/members",
+      title: "Clients",
+      url: "/gymowner/clients",
       icon: Users,
     },
     {

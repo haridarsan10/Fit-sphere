@@ -76,8 +76,8 @@ export const sidebarConfig = {
         icon: <Building2 />,
       },
       {
-        title: "Members",
-        url: "/gym-owner/members",
+        title: "Clients",
+        url: "/gym-owner/clients",
         icon: <Users />,
       },
       {

@@ -14,6 +14,7 @@ export interface GymAddress {
 
 export type GymStatus =
   | "PENDING"
+  | "DRAFT"
   | "ACTIVE"
   | "SUSPENDED"
   | "REJECTED";
