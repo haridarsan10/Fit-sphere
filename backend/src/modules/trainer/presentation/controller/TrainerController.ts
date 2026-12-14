@@ -17,9 +17,8 @@ export default class TrainerController{
 
   async addTrainer(req: any, res: any) {
     try {
-      const {first_name,last_name,email,phone,specializations,experience_years,bio} = req.body;
+      const {gym_id,first_name,last_name,email,phone,specializations,experience_years,bio} = req.body;
 
-      const {gym_id} = req.params
       const owner_id = req.user.sub;
 
       const result = await this.addTrainerUseCase.execute({

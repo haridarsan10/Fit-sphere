@@ -133,7 +133,7 @@ export default class MongoTrainerRepository implements TrainerRepository {
           deleted_at: trainer.deleted_at,
         },
       },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
 
     if (!doc) {

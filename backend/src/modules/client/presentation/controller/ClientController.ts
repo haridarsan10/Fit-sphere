@@ -20,6 +20,8 @@ export default class ClientController {
     try {
       const {gym_id,first_name,last_name,email,phone,date_of_birth,gender,emergency_contact} = req.body;
 
+      const dateOfBirth=new Date(date_of_birth)
+
       const owner_id = req.user.sub;
 
       const result = await this.addClientUseCase.execute({
@@ -29,7 +31,7 @@ export default class ClientController {
         last_name,
         email,
         phone,
-        date_of_birth,
+        date_of_birth:dateOfBirth,
         gender,
         emergency_contact
       });
@@ -80,6 +82,7 @@ export default class ClientController {
 
       const result = await this.updateClientUseCase.execute({
         ...req.body,
+        date_of_birth:new Date(req.body.date_of_birth),
         gym_id,
         client_id,
         owner_id,
